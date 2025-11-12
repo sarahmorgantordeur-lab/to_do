@@ -1,0 +1,198 @@
+ADD.PHP
+
+<?php
+// Vérifie si le formulaire a été soumis avec la méthode POST
+// ($_SERVER['REQUEST_METHOD'] contient le type de requête HTTP utilisée : GET, POST, etc.)
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    // Récupère la valeur du champ "title" envoyé via le formulaire
+    // $_POST est un tableau associatif contenant les données envoyées en POST
+    $title = $_POST['title'];
+
+    // Récupère la valeur du champ "description" envoyé via le formulaire
+    $description = $_POST['description'];
+
+    // Prépare une requête SQL sécurisée pour insérer une nouvelle tâche dans la table "tasks"
+    // Les points d'interrogation (?) sont des **paramètres liés** (placeholders) qui empêchent les injections SQL
+    $stmt = $pdo->prepare("INSERT INTO tasks (title, description) VALUES (?, ?)");
+
+    // Exécute la requête préparée en remplaçant les ? par les variables $title et $description
+    // Cela envoie effectivement la nouvelle ligne dans la base de données
+    $stmt->execute([$title, $description]);
+
+    // Redirige l'utilisateur vers la page "index.php" après l'insertion
+    // Cela permet d'éviter de renvoyer le formulaire si on recharge la page (effet F5)
+    header('Location: index.php'); 
+
+    // Quitte le script immédiatement après la redirection
+    exit;
+}
+?>
+
+<?php include 'includes/db.php'; ?> 
+<!-- 
+👉 On inclut le fichier 'db.php' qui contient la connexion à la base de données via PDO.
+Cela permet d’utiliser la variable $pdo dans ce fichier pour exécuter les requêtes SQL.
+-->
+
+<?php
+// ======================================================
+// 🧩 Étape 1 : Récupérer la tâche à modifier
+// ======================================================
+
+// On récupère l'identifiant de la tâche envoyé dans l'URL, par exemple edit.php?id=3
+$id = $_GET['id'];
+
+// On prépare une requête SQL pour sélectionner la tâche correspondant à cet ID
+$stmt = $pdo->prepare("SELECT * FROM tasks WHERE id = ?");
+
+// On exécute la requête avec la valeur de $id en paramètre
+$stmt->execute([$id]);
+
+// On récupère la ligne trouvée (un tableau associatif contenant la tâche)
+$task = $stmt->fetch();
+
+// ======================================================
+// 🧩 Étape 2 : Si le formulaire est soumis, on met à jour la tâche
+// ======================================================
+
+// Vérifie si la page a été appelée en méthode POST (donc si le formulaire a été soumis)
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    // On récupère les nouvelles valeurs envoyées par le formulaire
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+
+    // Vérifie si la case "Terminée" a été cochée
+    // Si oui, on stocke 1 (true), sinon 0 (false)
+    $is_done = isset($_POST['is_done']) ? 1 : 0;
+
+    // Prépare une requête SQL sécurisée pour mettre à jour la tâche
+    // On remplace les valeurs de title, description et is_done selon l'ID
+    $stmt = $pdo->prepare("UPDATE tasks SET title=?, description=?, is_done=? WHERE id=?");
+
+    // Exécute la requête avec les nouvelles données
+    $stmt->execute([$title, $description, $is_done, $id]);
+
+    // Redirige l’utilisateur vers la page principale après mise à jour
+    header('Location: index.php'); 
+    exit; // On arrête le script pour éviter toute exécution inutile après la redirection
+}
+?>
+
+<?php include 'includes/header.php'; ?>
+<!-- 
+👉 On inclut le header (barre de navigation, CSS, etc.)
+afin de garder la mise en page cohérente sur toutes les pages.
+-->
+
+<h1>✏️ Modifier une tâche</h1>
+
+<!-- Formulaire HTML pour modifier la tâche existante -->
+<form method="POST">
+  
+  <!-- Champ du titre -->
+  <label>Titre :</label>
+  <input 
+    type="text" 
+    name="title" 
+    value="<?= htmlspecialchars($task['title']) ?>" 
+    required
+  >
+  <!-- 
+  htmlspecialchars() empêche les failles XSS 
+  (par exemple si un utilisateur avait mis du code HTML dans le titre)
+  -->
+
+  <!-- Champ de description -->
+  <label>Description :</label>
+  <textarea name="description"><?= htmlspecialchars($task['description']) ?></textarea>
+
+  <!-- Case à cocher pour marquer la tâche comme terminée -->
+  <label>
+    <input 
+      type="checkbox" 
+      name="is_done" 
+      <?= $task['is_done'] ? 'checked' : '' ?>
+    >
+    Terminée
+  </label>
+
+  <!-- Bouton pour soumettre la mise à jour -->
+  <button type="submit">Mettre à jour</button>
+</form>
+
+<?php include 'includes/footer.php'; ?>
+<!-- 
+👉 On inclut le footer (souvent le bas de page, copyright, scripts JS, etc.)
+pour terminer proprement la structure du site.
+-->
+
+
+
+
+<?php include 'includes/db.php'; ?>
+<!-- 
+👉 On inclut le fichier 'db.php' pour établir la connexion à la base de données.
+Ce fichier contient la variable $pdo (objet PDO) nécessaire pour exécuter des requêtes SQL.
+-->
+<?php
+// ======================================================
+// 🗑️ Étape 1 : Récupérer l'identifiant de la tâche à supprimer
+// ======================================================
+
+// On récupère la valeur du paramètre 'id' passée dans l’URL
+// Exemple : delete.php?id=5
+$id = $_GET['id'];
+// ======================================================
+// 🗑️ Étape 2 : Préparer et exécuter la requête de suppression
+// ======================================================
+
+// On prépare une requête SQL sécurisée pour supprimer la tâche correspondant à cet ID
+// Le point d’interrogation (?) est un paramètre qui sera remplacé par la valeur réelle ($id)
+$stmt = $pdo->prepare("DELETE FROM tasks WHERE id = ?");
+
+// On exécute la requête en passant l'ID de la tâche à supprimer
+$stmt->execute([$id]);
+// ======================================================
+// 🗑️ Étape 3 : Redirection vers la page principale
+// ======================================================
+
+// Une fois la suppression effectuée, on redirige l'utilisateur vers la liste des tâches
+header('Location: index.php'); 
+
+// On arrête le script immédiatement après la redirection
+exit;
+?>
+
+<table>
+ 
+
+  <?php
+  // 🔹 On récupère toutes les tâches de la table "tasks", triées de la plus récente à la plus ancienne
+  $stmt = $pdo->query("SELECT * FROM tasks ORDER BY created_at DESC");
+
+  // 🔹 On parcourt chaque ligne de résultat (chaque tâche)
+  while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+
+      // 🔹 On affiche une ligne <tr> du tableau HTML pour chaque tâche
+      // 🔹 On affiche les colonnes : id, titre, description, statut et actions
+      echo "<tr>
+              <td>{$row['id']}</td>
+              <td>{$row['title']}</td>
+              <td>{$row['description']}</td>
+
+              <!-- Si is_done vaut 1, on affiche ✅, sinon ⏳ -->
+              <td>" . ($row['is_done'] ? '✅ Terminée' : '⏳ En cours') . "</td>
+
+              <td>
+                <!-- Lien pour modifier la tâche -->
+                <a href='edit.php?id={$row['id']}'>✏️ Modifier</a> |
+
+                <!-- Lien pour supprimer la tâche, avec confirmation JavaScript -->
+                <a href='delete.php?id={$row['id']}' onclick='return confirm(\"Supprimer cette tâche ?\")'>🗑️ Supprimer</a>
+              </td>
+            </tr>";
+  }
+  ?>
+</table>
