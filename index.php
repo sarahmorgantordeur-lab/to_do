@@ -54,8 +54,8 @@
 </table>
 
 <!-- Modal -->
-<div id="taskModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); justify-content:center; align-items:center;">
-  <div style="background:white; padding:2rem; border-radius:0.5rem; max-width:400px;">
+<div id="taskModal" class='index_modal_div1'>
+  <div class='index_modal_div2'>
     <h2>Que voulez-vous faire ?</h2>
     <button id="completeBtn">✅ Marquer comme terminée</button>
     <button id="editBtn">✏️ Modifier</button>
