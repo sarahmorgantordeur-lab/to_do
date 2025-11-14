@@ -1,8 +1,8 @@
 <?php
 $host = '127.0.0.1';
-$user = 'webuser';
-$pass = 'Sarah';
-$dbname = 'todo_app';
+$user = 'root';
+$pass = '';
+$dbname = 'test';
 
 try {
     $pdo = new PDO("mysql:host=$host;port=3306;dbname=$dbname;charset=utf8", $user, $pass);
